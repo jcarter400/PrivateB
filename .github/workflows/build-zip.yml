@@ -1,0 +1,30 @@
+name: Build APK from zip
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q Browser-complete.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.7
+      - name: Debug APK
+        run: cd Browser && gradle :app:assembleDebug --no-daemon
+      - name: Release APK (optional)
+        continue-on-error: true
+        run: cd Browser && gradle :app:assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-apk
+          path: |
+            Browser/app/build/outputs/apk/debug/*.apk
+            Browser/app/build/outputs/apk/release/*.apk
